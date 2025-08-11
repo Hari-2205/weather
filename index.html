@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SkySnap Weather</title>
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="styles.css?v=5" />
+
+  <!-- Leaflet (map) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+</head>
+<body>
+
+  <!-- ===== Background media that JS controls ===== -->
+  <video id="bgVideo" class="bg-layer" autoplay muted loop playsinline></video>
+  <div id="bgImage" class="bg-layer"></div>
+  <div id="fxLayer" class="fx-layer"></div>
+  <div class="bg-overlay"></div>
+
+  <!-- ===== Top bar ===== -->
+  <header class="topbar">
+    <div class="container" style="display:flex;align-items:center;gap:12px;padding:10px 0">
+      <img src="assets/icons/skysnap.svg" alt="" style="width:28px;height:28px">
+      <h1 style="margin:0;font-size:18px;letter-spacing:.35px">SkySnap</h1>
+
+      <form id="searchForm" class="searchbar" style="margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button type="button" id="geoBtn" class="btn ghost" title="Use my location">📍</button>
+        <input id="cityInput" class="input" placeholder="Search a city..." />
+        <button class="btn" type="submit">Search</button>
+
+        <div class="toggle">
+          <button type="button" id="cBtn" class="active">°C</button>
+          <button type="button" id="fBtn">°F</button>
+        </div>
+
+        <label class="switch">
+          <input id="motionToggle" type="checkbox" checked />
+          Motion
+        </label>
+      </form>
+    </div>
+  </header>
+
+  <!-- ===== HERO (landing) ===== -->
+  <section id="now" class="section hero-frame">
+    <!-- left rail -->
+    <aside class="rail glass">
+      <div class="rail-logo">
+        <img src="assets/icons/skysnap.svg" alt="">
+      </div>
+      <nav class="rail-nav">
+        <a href="#now" title="Now">●</a>
+        <a href="#details" title="Details">≡</a>
+        <a href="#map" title="Map">◎</a>
+      </nav>
+      <div class="rail-footer">⌁</div>
+    </aside>
+
+    <!-- main billboard -->
+    <div class="billboard glass">
+      <div class="billboard-top">
+        <div class="hello small muted">Weather Forecast</div>
+        <div class="headline">
+          <span id="desc">—</span>
+        </div>
+        <p class="sub muted">
+          <span class="small">• Feels like <strong id="feels">—</strong> •
+          High: <strong id="tmax">—</strong>° • Low: <strong id="tmin">—</strong>°</span>
+        </p>
+
+        <div class="now-row">
+          <div class="now-temp">
+            <span id="temp">—</span><small id="unitLabel">°C</small>
+          </div>
+          <div class="place-block">
+            <div id="cityName" class="place">—</div>
+            <div id="cityMeta" class="muted small">—</div>
+            <div class="rise-set">
+              <span><img src="assets/icons/sunrise.svg" alt=""> <strong id="dSunrise">—</strong></span>
+              <span><img src="assets/icons/sunset.svg" alt=""> <strong id="dSunset">—</strong></span>
+              <span><img src="assets/icons/moonrise.svg" alt=""> <strong id="dMoonrise">—</strong></span>
+              <span><img src="assets/icons/moonset.svg" alt=""> <strong id="dMoonset">—</strong></span>
+            </div>
+          </div>
+          <img id="wxIcon" alt="" class="now-icon"/>
+        </div>
+      </div>
+
+      <!-- hourly compact strip (inside billboard) -->
+      <div class="hour-compact" id="hourlyStrip"></div>
+
+      <!-- week strip -->
+      <div class="weekbar glass-ghost">
+        <div id="fiveDay" class="weekbar-list"></div>
+      </div>
+
+      <div class="billboard-status small" style="margin-top:10px">
+        <span id="updateTime">—</span> · <span id="status">—</span>
+      </div>
+    </div>
+
+    <!-- right stacked cards -->
+    <aside class="stack">
+      <div class="stack-card glass">
+        <div class="stack-head">
+          <div class="location-pin">
+            <img src="assets/icons/map.svg" alt="">
+            <span id="cityNameClone">Current</span>
+          </div>
+          <div class="stack-temp"><span id="tempClone">—</span><small>°</small></div>
+        </div>
+        <div class="stack-meta muted small">Wind <span id="dWind">—</span> • Humidity <span id="dHumidity">—</span></div>
+        <a class="mini-btn" href="#map">Open map</a>
+      </div>
+
+      <div class="stack-card glass">
+        <div class="stack-title">Air Quality</div>
+        <div class="stack-big" id="dAQI">—</div>
+        <div class="muted small">US AQI</div>
+      </div>
+
+      <div class="stack-card glass">
+        <div class="stack-title">UV Index</div>
+        <div class="stack-big" id="dUV">—</div>
+        <div class="muted small">Current</div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ===== DETAILS (page 2) ===== -->
+  <section id="details" class="section">
+    <div class="container">
+      <h2 style="margin:6px 0 16px">Details</h2>
+      <div class="grid">
+        <div class="card">
+          <img src="assets/icons/pressure.svg" alt="">
+          <span>Pressure</span>
+          <strong id="dPressure">—</strong>
+        </div>
+        <div class="card">
+          <img src="assets/icons/humidity.svg" alt="">
+          <span>Humidity</span>
+          <strong id="dHumidity">—</strong>
+        </div>
+        <div class="card">
+          <img src="assets/icons/visibility.svg" alt="">
+          <span>Visibility</span>
+          <strong id="dVisibility">—</strong>
+        </div>
+        <div class="card">
+          <img src="assets/icons/wind.svg" alt="">
+          <span>Wind</span>
+          <strong id="dWind">—</strong>
+        </div>
+        <div class="card">
+          <img src="assets/icons/dew.svg" alt="">
+          <span>Dew Point</span>
+          <strong id="dDew">—</strong>
+        </div>
+        <div class="card">
+          <img src="assets/icons/uv.svg" alt="">
+          <span>UV Index</span>
+          <strong id="dUV">—</strong>
+        </div>
+        <div class="card">
+          <img src="assets/icons/aqi.svg" alt="">
+          <span>Air Quality</span>
+          <strong id="dAQI">—</strong>
+        </div>
+      </div>
+
+      <div class="recent-block">
+  <div class="recent-title small muted">Recent</div>
+  <div id="recent" class="recent-row"></div>
+  <button id="clearRecent" class="btn ghost recent-clear">Clear</button>
+</div>
+
+  </section>
+
+  <!-- ===== MAP (page 3) ===== -->
+  <section id="map" class="section map-section">
+    <div class="container">
+      <h2 style="margin:6px 0 16px">Map</h2>
+      <div id="leafletMap" class="map" style="height:440px;border-radius:18px;border:1px solid rgba(255,255,255,.14);overflow:hidden"></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <span class="small">© SkySnap</span>
+    </div>
+  </footer>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+
+  <!-- App -->
+  <script type="module" src="app.js?v=5"></script>
+</body>
+</html>
